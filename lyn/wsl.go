@@ -3,6 +3,7 @@ package lyn
 import (
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"sync"
 )
@@ -105,6 +106,9 @@ func wslCommand(args ...string) *exec.Cmd {
 }
 
 func listWSLDistros() []string {
+	if runtime.GOOS != "windows" {
+		return nil
+	}
 	out, err := wslCommand("-l", "-q").Output()
 	if err != nil {
 		return nil

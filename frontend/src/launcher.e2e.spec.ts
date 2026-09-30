@@ -39,7 +39,14 @@ const config = {
   path: path.join(appData, "lyn", "lyn.json"),
   cache: { dir: path.join(localAppData, "lyn") },
   startup: { enabled: true, startHidden: true },
-  scanner: { roots: [], maxDepth: 4, concurrency: 4, timeout: "5s", watch: false },
+  scanner: {
+    roots: [],
+    wslRoots: [{ path: "/home/example/legacy" }],
+    maxDepth: 4,
+    concurrency: 4,
+    timeout: "5s",
+    watch: false,
+  },
   hotkey: { binding: "Win+D" },
   ui: {
     theme: "power-run",
@@ -64,6 +71,7 @@ async function installWailsMocks(page: Page): Promise<void> {
       };
       Object.assign(window, {
         __lynLaunches: state.launches,
+        __lynSavedConfigs: [],
         __lynDebugs: state.debugs,
         __lynHides: state.hides,
         __lynDeferRefresh: false,
@@ -111,7 +119,10 @@ async function installWailsMocks(page: Page): Promise<void> {
             App: {
               Platform: async () => "linux",
               Config: async () => config,
-              SaveConfig: async (next: unknown) => next,
+              SaveConfig: async (next: unknown) => {
+                window.__lynSavedConfigs.push(next);
+                return next;
+              },
               Projects: async () => projects,
               RefreshProjects: async () => {
                 if (window.__lynDeferRefresh) {
@@ -138,12 +149,14 @@ async function installWailsMocks(page: Page): Promise<void> {
                 state.debugs.push({ stage, detail });
               },
               SetLaunchSelection: async () => {},
-              ChooseFolder: async () => "",
+              ChooseFolder: async () => "/home/example/config",
+              WSLDistros: async () => ["Ubuntu"],
               Hide: async () => {
                 state.hides.push("hide");
               },
               Show: async () => {},
-              WindowMode: async () => "launcher",
+              WindowMode: async () =>
+                window.location.search.includes("settings") ? "settings" : "launcher",
               OpenSettingsWindow: async () => {
                 state.hides.push("settings");
               },
@@ -160,6 +173,7 @@ async function installWailsMocks(page: Page): Promise<void> {
 declare global {
   interface Window {
     __lynLaunches: LaunchCall[];
+    __lynSavedConfigs: unknown[];
     __lynDebugs: DebugCall[];
     __lynHides: string[];
     __lynDeferRefresh: boolean;
@@ -324,4 +338,19 @@ test("Escape hides the launcher from the input", async ({ page }) => {
   await page.getByPlaceholder("Start typing...").focus();
   await page.keyboard.press("Escape");
   await expect.poll(() => page.evaluate(() => window.__lynHides)).toEqual(["hide"]);
+});
+
+test("Linux settings hides WSL folders and saves individual VS Code folders", async ({ page }) => {
+  await page.goto("/?settings");
+  await expect(
+    page.getByRole("heading", { name: "Individual folders", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "WSL folders", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Add individual folder", exact: true }).click();
+  await page.getByRole("button", { name: "Add individual folder", exact: true }).click();
+  await expect(page.getByText("/home/example/config", { exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.__lynSavedConfigs))
+    .toEqual([{ ...config, scanner: { ...config.scanner, folders: ["/home/example/config"] } }]);
 });

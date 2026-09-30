@@ -44,6 +44,7 @@ type CacheConfig struct {
 
 type ScannerConfig struct {
 	Roots       []string  `json:"roots"`
+	Folders     []string  `json:"folders,omitempty"`
 	WSLRoots    []WSLRoot `json:"wslRoots,omitempty"`
 	MaxDepth    int       `json:"maxDepth"`
 	Concurrency int       `json:"concurrency"`
@@ -162,11 +163,12 @@ func NormalizeConfig(cfg Config) (Config, error) {
 	if cfg.Scanner.Timeout == "" {
 		cfg.Scanner.Timeout = defaultScannerTimeout
 	}
-	windows, wsl := splitScannerRoots(cfg.Scanner.Roots, cfg.Scanner.WSLRoots)
-	if len(windows) == 0 && len(wsl) == 0 {
-		windows = append([]string(nil), defaultScannerRoots...)
+	cfg.Scanner.Folders = cleanUniquePaths(cfg.Scanner.Folders)
+	roots, wsl := splitScannerRootsForOS(cfg.Scanner.Roots, cfg.Scanner.WSLRoots, runtime.GOOS)
+	if len(roots) == 0 && len(wsl) == 0 && len(cfg.Scanner.Folders) == 0 {
+		roots = append([]string(nil), defaultScannerRoots...)
 	}
-	cfg.Scanner.Roots = windows
+	cfg.Scanner.Roots = roots
 	cfg.Scanner.WSLRoots = wsl
 	if cfg.Hotkey.Binding == "" {
 		cfg.Hotkey.Binding = defaultHotkeyBinding
@@ -188,26 +190,33 @@ func NormalizeConfig(cfg Config) (Config, error) {
 	return cfg, nil
 }
 
-func splitScannerRoots(roots []string, existing []WSLRoot) ([]string, []WSLRoot) {
-	windows := make([]string, 0, len(roots))
+func splitScannerRootsForOS(roots []string, existing []WSLRoot, goos string) ([]string, []WSLRoot) {
+	roots = append([]string(nil), roots...)
+	local := make([]string, 0, len(roots))
 	wsl := make([]WSLRoot, 0, len(roots)+len(existing))
-	wsl = append(wsl, existing...)
+	for _, root := range existing {
+		if goos != "windows" && strings.TrimSpace(root.Distro) == "" {
+			roots = append(roots, root.Path)
+			continue
+		}
+		wsl = append(wsl, root)
+	}
 	for _, root := range roots {
 		root = strings.TrimSpace(root)
 		if root == "" {
 			continue
 		}
-		if distro, unix, ok := wslUnixFromUNC(root); ok {
+		if distro, unix, ok := wslUnixFromUNC(root); goos == "windows" && ok {
 			wsl = append(wsl, WSLRoot{Distro: distro, Path: unix})
 			continue
 		}
-		if isUnixPath(root) {
+		if goos == "windows" && isUnixPath(root) {
 			wsl = append(wsl, WSLRoot{Path: root})
 			continue
 		}
-		windows = append(windows, root)
+		local = append(local, root)
 	}
-	return windows, normalizeWSLRoots(wsl)
+	return cleanUniquePaths(local), normalizeWSLRoots(wsl)
 }
 
 func normalizeWSLRoots(roots []WSLRoot) []WSLRoot {

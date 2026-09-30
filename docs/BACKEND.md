@@ -44,6 +44,7 @@ Domains live in `config`, `cache`, `project`, `scanner`, `apps`, `vscode`, and `
 
 ## Scanning and detection
 
+- `scanner.roots` discovers projects recursively; `scanner.folders` indexes individual folders directly without requiring project markers or scanning their children. Individual entries take precedence over detected project kinds so VS Code opens the selected folder directly. Both participate in project search and filesystem watching.
 - Limited by configured roots, depth, concurrency, timeout, and ignored folders. Each scan replaces the cache it owns.
 - The watcher waits 200ms after events settle and runs at most one rescan per `watcherMinScanInterval` (5s). The watch set includes busy files like `state.vscdb`, so this limit stops constant rescans.
 - [`lyn/path.go`](../lyn/path.go) is the single home for path include/skip controls (traversal skips, packaged-dependency and Windows `Startup` folders, system-dir containment). Scanner/watcher/apps/vscode delegate to it. Tests in [`lyn/path_test.go`](../lyn/path_test.go).

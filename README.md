@@ -33,7 +33,7 @@ just tidy
 just start
 ```
 
-Config: `~/.config/lyn/lyn.json`. Use `lyn.example.json` as a starter. On Windows, WSL roots may be UNC paths like `\\wsl.localhost\Ubuntu\home\you\src` or Linux paths like `/home/you/src`.
+Config: `~/.config/lyn/lyn.json`. Use `lyn.example.json` as a starter. Settings separates project search folders (scan for projects inside them) from individual folders (open any folder directly in VS Code). Individual folders also appear in the `{` project search. Linux paths remain local; unlabeled WSL roots from older Linux settings are restored to local search folders. On Windows, WSL roots may be UNC paths like `\\wsl.localhost\Ubuntu\home\you\src` or Linux paths like `/home/you/src`.
 
 ## Diagnostics
 

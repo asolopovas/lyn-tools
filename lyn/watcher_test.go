@@ -59,11 +59,16 @@ func TestWatchRootsIncludesApplicationAndVSCodeRecentDirs(t *testing.T) {
 	t.Setenv("USERPROFILE", t.TempDir())
 	cfg := DefaultConfig().Scanner
 	cfg.Roots = []string{"~/src"}
+	cfg.Folders = []string{filepath.Join(t.TempDir(), "example")}
 	roots := watchRoots(cfg, "linux")
+	foundIndividualFolder := false
 	foundApplications := false
 	foundVSCodeStorage := false
 	foundVSCodeSharedStorage := false
 	for _, root := range roots {
+		if root == cfg.Folders[0] {
+			foundIndividualFolder = true
+		}
 		if filepath.ToSlash(root) == "/usr/share/applications" {
 			foundApplications = true
 		}
@@ -74,7 +79,7 @@ func TestWatchRootsIncludesApplicationAndVSCodeRecentDirs(t *testing.T) {
 			foundVSCodeSharedStorage = true
 		}
 	}
-	if !foundApplications || !foundVSCodeStorage || !foundVSCodeSharedStorage {
+	if !foundIndividualFolder || !foundApplications || !foundVSCodeStorage || !foundVSCodeSharedStorage {
 		t.Fatalf("expected application and VS Code recent roots in %#v", roots)
 	}
 }

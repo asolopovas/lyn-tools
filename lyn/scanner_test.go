@@ -341,3 +341,48 @@ func BenchmarkScanProjects(b *testing.B) {
 		}
 	}
 }
+
+func TestScanProjectsIndexesIndividualFoldersWithoutRecursion(t *testing.T) {
+	root := t.TempDir()
+	folder := filepath.Join(root, "example")
+	nested := filepath.Join(folder, "nested")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nested, "go.mod"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(root, "missing")
+	projects, skipped, err := ScanProjects(context.Background(), ScannerConfig{Folders: []string{folder, folder, missing}, MaxDepth: 5, Concurrency: 2, Timeout: "20s"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(projects) != 1 || projects[0].Kind != projectKindFolder || projects[0].Path != folder || projects[0].Distro != "" {
+		t.Fatalf("unexpected projects %#v", projects)
+	}
+	if len(skipped) != 1 || skipped[0] != missing {
+		t.Fatalf("unexpected skipped folders %#v", skipped)
+	}
+	matches := searchProjects(projects, "{example", "{")
+	if len(matches) != 1 || matches[0].Path != folder {
+		t.Fatalf("individual folder missing from project search %#v", matches)
+	}
+}
+
+func TestScanProjectsDeduplicatesIndividualAndDiscoveredProjects(t *testing.T) {
+	root := t.TempDir()
+	folder := filepath.Join(root, "example")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "go.mod"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	projects, skipped, err := ScanProjects(context.Background(), ScannerConfig{Roots: []string{root}, Folders: []string{folder}, MaxDepth: 2, Concurrency: 2, Timeout: "20s"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(skipped) != 0 || len(projects) != 1 || projects[0].Kind != projectKindFolder || projects[0].Path != folder {
+		t.Fatalf("unexpected results %#v, skipped %#v", projects, skipped)
+	}
+}

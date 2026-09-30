@@ -273,3 +273,13 @@ func TestBuildLaunchCommandLinuxDesktopApp(t *testing.T) {
 		t.Fatalf("unexpected command %#v", cmd)
 	}
 }
+
+func TestBuildLaunchCommandLinuxFolderUsesLocalCode(t *testing.T) {
+	cmd, err := BuildLaunchCommand(Request{Path: "/home/example/config", Action: "code"}, "linux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cmd.Name != "code" || len(cmd.Args) != 1 || cmd.Args[0] != "/home/example/config" {
+		t.Fatalf("unexpected local command %#v", cmd)
+	}
+}

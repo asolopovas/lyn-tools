@@ -128,7 +128,8 @@ func addWatchRoots(w *fsnotify.Watcher, cfg ScannerConfig) error {
 }
 
 func watchRoots(cfg ScannerConfig, goos string) []string {
-	roots := expandRoots(cfg.Roots)
+	roots := expandRootsForOS(cfg.Roots, goos, wslPathToWindows)
+	roots = append(roots, expandRootsForOS(cfg.Folders, goos, wslPathToWindows)...)
 	roots = append(roots, applicationDirs(goos)...)
 	roots = append(roots, vscodeStorageDirs(goos)...)
 	roots = append(roots, vscodeSharedStorageDirs(goos)...)

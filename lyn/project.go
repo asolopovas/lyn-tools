@@ -12,6 +12,7 @@ import (
 const (
 	projectKindApp             = "app"
 	projectKindGit             = "git"
+	projectKindFolder          = "folder"
 	projectKindGo              = "go"
 	projectKindLaravel         = "laravel"
 	projectKindNode            = "node"

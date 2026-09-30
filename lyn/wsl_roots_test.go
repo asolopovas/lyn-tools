@@ -1,14 +1,17 @@
 package lyn
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestSplitScannerRootsSeparatesWSL(t *testing.T) {
-	windows, wsl := splitScannerRoots([]string{
+	windows, wsl := splitScannerRootsForOS([]string{
 		`C:\Users\me\src`,
 		`~/src`,
 		`\\wsl.localhost\Ubuntu\home\me\src`,
 		`/home/me/www`,
-	}, nil)
+	}, nil, "windows")
 
 	wantWindows := []string{`C:\Users\me\src`, `~/src`}
 	if len(windows) != len(wantWindows) {
@@ -58,5 +61,22 @@ func TestWSLScannedProjectConvertsUNCToUnix(t *testing.T) {
 	local := wslScannedProject(Project{Name: "app", Path: `C:\src\app`, Kind: projectKindGo})
 	if local.Path != `C:\src\app` || local.Distro != "" {
 		t.Fatalf("local project must be unchanged, got %#v", local)
+	}
+}
+
+func TestSplitScannerRootsUsesHostPlatform(t *testing.T) {
+	for _, goos := range []string{"linux", "darwin", "windows"} {
+		t.Run(goos, func(t *testing.T) {
+			local, wsl := splitScannerRootsForOS([]string{"/home/example/projects", "~/src"}, []WSLRoot{{Path: "/home/example/config"}, {Distro: "Ubuntu", Path: "/home/example/remote"}}, goos)
+			if goos == "windows" {
+				if !reflect.DeepEqual(local, []string{"~/src"}) || len(wsl) != 3 {
+					t.Fatalf("unexpected Windows roots: %#v %#v", local, wsl)
+				}
+				return
+			}
+			if !reflect.DeepEqual(local, []string{"/home/example/projects", "~/src", "/home/example/config"}) || len(wsl) != 1 || wsl[0].Distro != "Ubuntu" {
+				t.Fatalf("unexpected native roots: %#v %#v", local, wsl)
+			}
+		})
 	}
 }

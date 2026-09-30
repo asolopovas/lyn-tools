@@ -74,6 +74,19 @@ func ScanProjects(ctx context.Context, cfg ScannerConfig) ([]Project, []string, 
 	}
 
 	var skipped []string
+	for _, folder := range expandRoots(cfg.Folders) {
+		if ctx.Err() != nil {
+			break
+		}
+		info, err := os.Stat(folder)
+		if err != nil || !info.IsDir() {
+			if ctx.Err() == nil {
+				skipped = append(skipped, folder)
+			}
+			continue
+		}
+		seen.add(wslScannedProject(newProject(filepath.Base(folder), folder, projectKindFolder)))
+	}
 	for _, root := range roots {
 		info, err := os.Stat(root)
 		if err == nil && info.IsDir() {
@@ -84,7 +97,7 @@ func ScanProjects(ctx context.Context, cfg ScannerConfig) ([]Project, []string, 
 		}
 		if err == nil {
 			if project, ok := DetectProject(root); ok {
-				seen.add(wslScannedProject(project))
+				seen.addIfAbsent(wslScannedProject(project))
 			}
 			continue
 		}
@@ -130,7 +143,7 @@ func visitPath(ctx context.Context, cfg ScannerConfig, path string, depth int, i
 	if !insideProject {
 		if project, ok := detectProjectDirEntries(path, entries); ok {
 			mu.Lock()
-			seen.add(wslScannedProject(project))
+			seen.addIfAbsent(wslScannedProject(project))
 			mu.Unlock()
 			insideProject = true
 		}
@@ -146,7 +159,7 @@ func visitPath(ctx context.Context, cfg ScannerConfig, path string, depth int, i
 		if !entry.IsDir() {
 			if project, ok := DetectWorkspaceFile(child); ok {
 				mu.Lock()
-				seen.add(wslScannedProject(project))
+				seen.addIfAbsent(wslScannedProject(project))
 				mu.Unlock()
 			}
 			continue
@@ -230,7 +243,7 @@ func expandRoots(roots []string) []string {
 }
 
 func wslScanRoots(roots []WSLRoot) []string {
-	if len(roots) == 0 {
+	if runtime.GOOS != "windows" || len(roots) == 0 {
 		return nil
 	}
 	items := make([]string, 0, len(roots))

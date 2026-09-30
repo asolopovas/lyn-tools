@@ -66,6 +66,7 @@ export type LynConfig = {
   };
   scanner: {
     roots: string[];
+    folders?: string[];
     wslRoots?: WSLRoot[];
     maxDepth: number;
     concurrency: number;

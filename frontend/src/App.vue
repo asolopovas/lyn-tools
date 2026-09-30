@@ -51,6 +51,8 @@ const {
   recordingHotkey,
   blurHideSuppressed,
   browseRoot,
+  browseFolder,
+  removeFolder,
   browseWSLRoot,
   removeWSLRoot,
   captureHotkey,
@@ -175,6 +177,8 @@ onUnmounted(() => {
         @save="saveSettings"
         @scan="scan"
         @browse-root="browseRoot"
+        @browse-folder="browseFolder"
+        @remove-folder="removeFolder"
         @browse-wsl-root="browseWSLRoot"
         @switch-elevation="switchElevation"
         @remove-root="removeRoot"

@@ -31,29 +31,36 @@ export function useSettingsState(options: {
     options.status.value = "Settings saved";
   }
 
-  function addRoot(path: string): void {
+  function addFolder(path: string, individual: boolean): void {
     const cfg = options.cfg.value;
     if (!cfg) {
       return;
     }
     const root = path.trim();
-    if (!root || cfg.scanner.roots.includes(root)) {
+    const folders = individual ? (cfg.scanner.folders ??= []) : cfg.scanner.roots;
+    if (!root || folders.includes(root)) {
       return;
     }
-    cfg.scanner.roots.push(root);
+    folders.push(root);
   }
 
   function removeRoot(index: number): void {
     options.cfg.value?.scanner.roots.splice(index, 1);
   }
 
-  async function browseRoot(): Promise<void> {
+  function removeFolder(index: number): void {
+    options.cfg.value?.scanner.folders?.splice(index, 1);
+  }
+
+  async function browseFolder(individual: boolean): Promise<void> {
     blurHideSuppressed.value = true;
     try {
       const root = await api.ChooseFolder();
       if (root) {
-        addRoot(root);
+        addFolder(root, individual);
       }
+    } catch (error) {
+      options.status.value = errorMessage(error, "Failed to add folder");
     } finally {
       window.setTimeout(() => {
         blurHideSuppressed.value = false;
@@ -167,7 +174,9 @@ export function useSettingsState(options: {
     elevationStatus,
     recordingHotkey,
     blurHideSuppressed,
-    browseRoot,
+    browseRoot: () => browseFolder(false),
+    browseFolder: () => browseFolder(true),
+    removeFolder,
     browseWSLRoot,
     removeWSLRoot,
     captureHotkey,

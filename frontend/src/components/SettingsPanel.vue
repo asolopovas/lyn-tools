@@ -32,6 +32,8 @@ defineEmits<{
   save: [];
   scan: [];
   "browse-root": [];
+  "browse-folder": [];
+  "remove-folder": [index: number];
   "browse-wsl-root": [];
   "switch-elevation": [mode: ElevationMode];
   "remove-root": [index: number];
@@ -169,7 +171,7 @@ const adminModeSelected = computed(() => props.elevationStatus?.mode === "admin"
       </div>
 
       <div class="flex min-w-0 flex-col gap-4">
-        <UiSection title="Folders">
+        <UiSection title="Project search folders">
           <UiCard>
             <UiPathRow
               v-for="(root, index) in cfg.scanner.roots"
@@ -181,7 +183,7 @@ const adminModeSelected = computed(() => props.elevationStatus?.mode === "admin"
               v-if="!cfg.scanner.roots.length"
               class="m-0 p-3.5 text-[12px]/4 tracking-[0.4px] text-(--m3-on-surface-variant)"
             >
-              Add a folder to index your projects.
+              Add a parent folder to find projects inside it.
             </p>
           </UiCard>
           <UiButton variant="add" @click="$emit('browse-root')">
@@ -189,7 +191,28 @@ const adminModeSelected = computed(() => props.elevationStatus?.mode === "admin"
           </UiButton>
         </UiSection>
 
-        <UiSection v-if="wslPresent" title="WSL folders">
+        <UiSection title="Individual folders">
+          <UiCard>
+            <UiPathRow
+              v-for="(folder, index) in cfg.scanner.folders ?? []"
+              :key="folder"
+              :path="folder"
+              @remove="$emit('remove-folder', index)"
+            />
+            <p
+              v-if="!cfg.scanner.folders?.length"
+              class="m-0 p-3.5 text-[12px]/4 tracking-[0.4px] text-(--m3-on-surface-variant)"
+            >
+              Add any folder to open it directly in VS Code.
+            </p>
+          </UiCard>
+          <UiButton variant="add" @click="$emit('browse-folder')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.add" /></svg>Add individual
+            folder
+          </UiButton>
+        </UiSection>
+
+        <UiSection v-if="platform === 'windows' && wslPresent" title="WSL folders">
           <UiCard>
             <UiPathRow
               v-for="(root, index) in cfg.scanner.wslRoots ?? []"

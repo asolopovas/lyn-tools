@@ -3,6 +3,8 @@ package lyn
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"runtime"
 	"testing"
 )
 
@@ -117,5 +119,44 @@ func TestSaveConfigWritesJSON(t *testing.T) {
 	}
 	if loaded.Scanner.Roots[0] != "D:/work" {
 		t.Fatalf("unexpected root %q", loaded.Scanner.Roots[0])
+	}
+}
+
+func TestSaveConfigKeepsNativeFoldersAndRepairsLinuxRoots(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("native Unix config migration")
+	}
+	root := t.TempDir()
+	cfg := DefaultConfig()
+	cfg.Path = filepath.Join(t.TempDir(), "lyn.json")
+	cfg.Scanner.Roots = []string{root}
+	cfg.Scanner.Folders = []string{"  ~/example  ", "~/example", " "}
+	cfg.Scanner.WSLRoots = []WSLRoot{{Path: root}, {Path: filepath.Join(root, "other")}}
+	saved, err := SaveConfig(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := LoadConfig(saved.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(loaded.Scanner.Roots, []string{root, filepath.Join(root, "other")}) || len(loaded.Scanner.WSLRoots) != 0 {
+		t.Fatalf("unexpected roots %#v", loaded.Scanner)
+	}
+	if !reflect.DeepEqual(loaded.Scanner.Folders, []string{"~/example"}) {
+		t.Fatalf("unexpected folders %#v", loaded.Scanner.Folders)
+	}
+}
+
+func TestNormalizeConfigAllowsOnlyIndividualFolders(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.Scanner.Roots = nil
+	cfg.Scanner.Folders = []string{"~/example"}
+	normalized, err := NormalizeConfig(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(normalized.Scanner.Roots) != 0 || len(normalized.Scanner.Folders) != 1 {
+		t.Fatalf("unexpected scanner config %#v", normalized.Scanner)
 	}
 }
