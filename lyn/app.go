@@ -27,6 +27,7 @@ type App struct {
 	debug                 *DebugLogger
 	projects              *projectService
 	window                *windowController
+	showOnStartup         bool
 }
 
 type ScanResult struct {
@@ -52,9 +53,13 @@ func (a *App) UseConfig(config Config) {
 	a.projects.useConfig(config)
 }
 
+func (a *App) ShowOnStartup() {
+	a.showOnStartup = true
+}
+
 func (a *App) StartHidden() bool {
 	_, config, _ := a.snapshot()
-	return a.window.windowMode() != SettingsWindowMode && config.Startup.Enabled && config.Startup.StartHidden
+	return !a.showOnStartup && a.window.windowMode() != SettingsWindowMode && config.Startup.Enabled && config.Startup.StartHidden
 }
 
 func (a *App) Startup(ctx context.Context) {
@@ -104,7 +109,7 @@ func (a *App) startup(ctx context.Context) {
 	a.debugLog("tray.start.request")
 	tray.Start(a, a.debugLog)
 	a.startFastRefresh()
-	if config.Startup.Enabled && config.Startup.StartHidden {
+	if a.StartHidden() {
 		a.window.markStartupHidden(ctx)
 		a.debugLog("startup.hidden")
 		return

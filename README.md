@@ -35,6 +35,14 @@ just start
 
 Config: `~/.config/lyn/lyn.json`. Use `lyn.example.json` as a starter. Settings separates project search folders (scan for projects inside them) from individual folders (open any folder directly in VS Code). Individual folders also appear in the `{` project search. Linux paths remain local; unlabeled WSL roots from older Linux settings are restored to local search folders. On Windows, WSL roots may be UNC paths like `\\wsl.localhost\Ubuntu\home\you\src` or Linux paths like `/home/you/src`.
 
+### Wayland
+
+The global hotkey uses X11 and does not reach Lyn under Wayland compositors. Bind a compositor shortcut to `lyn --toggle`, which toggles the running launcher or starts it when none is running. In Hyprland:
+
+```ini
+bind = ALT, D, exec, lyn --toggle
+```
+
 ## Diagnostics
 
 ```bash

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 
 	"lyn.tools/launcher/lyn"
@@ -31,6 +32,36 @@ func TestWindowModeFromArgs(t *testing.T) {
 	}
 	if windowModeFromArgs([]string{"--debug"}) != lyn.LauncherWindowMode {
 		t.Fatal("expected launcher mode")
+	}
+}
+
+type recordingWindow struct{ calls []string }
+
+func (w *recordingWindow) Show()   { w.calls = append(w.calls, "show") }
+func (w *recordingWindow) Toggle() { w.calls = append(w.calls, "toggle") }
+
+func TestSecondInstanceTogglesOnlyWhenAsked(t *testing.T) {
+	window := &recordingWindow{}
+	handleSecondInstance(window, nil)
+	handleSecondInstance(window, []string{"--start-hidden"})
+	handleSecondInstance(window, []string{"--toggle"})
+	if !slices.Equal(window.calls, []string{"show", "show", "toggle"}) {
+		t.Fatalf("unexpected window calls %v", window.calls)
+	}
+}
+
+func TestShowOnStartupOverridesHiddenStartup(t *testing.T) {
+	app := lyn.NewApp()
+	config := lyn.DefaultConfig()
+	config.Startup.Enabled = true
+	config.Startup.StartHidden = true
+	app.UseConfig(config)
+	if !app.StartHidden() {
+		t.Fatal("expected configured startup to be hidden")
+	}
+	app.ShowOnStartup()
+	if app.StartHidden() {
+		t.Fatal("expected --toggle startup to show the launcher")
 	}
 }
 

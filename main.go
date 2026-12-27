@@ -31,6 +31,9 @@ func main() {
 	}
 	app := lyn.NewApp(debug)
 	app.SetWindowMode(mode)
+	if toggleArg(os.Args[1:]) {
+		app.ShowOnStartup()
+	}
 	if configErr == nil {
 		app.UseConfig(initialConfig)
 	} else {
@@ -75,8 +78,10 @@ func newWailsOptions(app *lyn.App) *options.App {
 	}
 	if app.WindowMode() != string(lyn.SettingsWindowMode) {
 		appOptions.SingleInstanceLock = &options.SingleInstanceLock{
-			UniqueId:               singleInstanceID,
-			OnSecondInstanceLaunch: func(options.SecondInstanceData) { app.Show() },
+			UniqueId: singleInstanceID,
+			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
+				handleSecondInstance(app, data.Args)
+			},
 		}
 	}
 	if app.WindowMode() == string(lyn.SettingsWindowMode) {
@@ -95,6 +100,23 @@ func newWailsOptions(app *lyn.App) *options.App {
 		appOptions.Linux.ProgramName = lyn.NativeSettingsWindowClassName
 	}
 	return appOptions
+}
+
+type launcherWindow interface {
+	Show()
+	Toggle()
+}
+
+func handleSecondInstance(window launcherWindow, args []string) {
+	if toggleArg(args) {
+		window.Toggle()
+		return
+	}
+	window.Show()
+}
+
+func toggleArg(args []string) bool {
+	return slices.Contains(args, "--toggle")
 }
 
 func startHiddenArg(args []string) bool {
